@@ -15,7 +15,7 @@ Turn off the RGB LEDs of Kingston FURY DDR5 modules on Linux with a small Bash s
 | Kernel | 7.2.15-4-omarchy (Arch Linux) |
 | SPD / LED addresses | `0x51`, `0x53` / `0x61`, `0x63` |
 
-Manual `off` works. **The service has not yet been tested across a cold boot, a reboot or suspend/resume.**
+Manual `off` works, and the service ran successfully on the one system boot tested. **Suspend/resume has not been tested.**
 
 ## Limitations
 

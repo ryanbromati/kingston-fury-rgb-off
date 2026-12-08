@@ -10,7 +10,7 @@ Apaga os LEDs RGB de memórias Kingston FURY DDR5 no Linux com um script Bash pe
 
 ASRock B650M PG Riptide (BIOS 3.01), 2 × 8 GB `KF560C36-8`, kernel 7.2.15-4-omarchy, LEDs em `0x61` e `0x63`.
 
-O desligamento manual funciona. **O serviço ainda não foi testado em desligar e ligar, reiniciar ou suspender e retomar.**
+O desligamento manual funciona, e o serviço rodou com sucesso no único boot testado. **Suspender e retomar não foi testado.**
 
 ## Limitações
 

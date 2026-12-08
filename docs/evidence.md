@@ -32,6 +32,20 @@ Modules were turned off one at a time. The owner confirmed that the first went d
 2026-12-08T14:50:46-03:00 systemd[1]: Finished Turn off RAM RGB LEDs.
 ```
 
+## Service run at boot
+
+Automatic run on the first system boot after installation. The owner confirmed that both modules went dark on their own.
+
+```
+2026-12-08T14:56:21-03:00 systemd[1]: Starting Turn off RAM RGB LEDs...
+2026-12-08T14:56:24-03:00 ram-rgb-off[2354]: FURY controller found at 0x61 (bus 6)
+2026-12-08T14:56:24-03:00 ram-rgb-off[2354]: FURY controller found at 0x63 (bus 6)
+2026-12-08T14:56:24-03:00 systemd[1]: ram-rgb-off.service: Deactivated successfully.
+2026-12-08T14:56:24-03:00 systemd[1]: Finished Turn off RAM RGB LEDs.
+```
+
+After that boot: no kernel warnings from i2c/SMBus/`spd5118`, both sensors present, 15 GiB of memory visible, both SPD EEPROMs identical to the backup.
+
 ## Memory health after the writes
 
 ```
@@ -67,6 +81,5 @@ Both findings are intentional: `try` is only the retry counter, and `${pair}` mu
 
 ## Not yet tested
 
-- Cold boot
-- Reboot
 - Suspend/resume
+- Repeated boots over time
