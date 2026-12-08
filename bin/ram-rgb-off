@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# Turn off the RGB LEDs of Kingston FURY DDR5 modules over SMBus.
+# Usage: ram-rgb-off dry-run|check|off [address...]
+set -euo pipefail
+
+readonly ADAPTER="SMBus PIIX4 adapter port 0 at 0b00"
+readonly ALLOWED=(0x61 0x63)
+readonly SIGNATURE=(0x46 0x55 0x52 0x59) # "FURY"
+
+die() { echo "ram-rgb-off: $*" >&2; exit 1; }
+
+find_bus() {
+    local f dir
+    for f in /sys/bus/i2c/devices/i2c-*/name; do
+        if [[ $(<"$f") == "$ADAPTER" ]]; then
+            dir=${f%/name}
+            echo "${dir##*-}"
+            return
+        fi
+    done
+    return 1
+}
+
+write() { # address register value
+    if [[ $mode == dry-run ]]; then
+        echo "i2cset -y $bus $1 $2 $3"
+        return
+    fi
+    local try
+    for try in 1 2 3; do
+        if i2cset -y "$bus" "$1" "$2" "$3"; then
+            sleep 0.02
+            return 0
+        fi
+        sleep 0.1
+    done
+    return 1
+}
+
+# Close any transaction left open, even on failure.
+open=()
+close_all() {
+    local a
+    for a in "${open[@]}"; do write "$a" 0x08 0x44 || true; done
+    open=()
+}
+trap close_all EXIT
+
+begin() { open+=("$1"); write "$1" 0x08 0x53; }
+
+has_signature() { # address
+    local reg value
+    for reg in 1 2 3 4; do
+        value=$(i2cget -y "$bus" "$1" "$reg" w) || return 1
+        (( (value >> 8) == SIGNATURE[reg - 1] )) || return 1
+        sleep 0.02
+    done
+}
+
+mode=${1:-}
+[[ $mode == @(dry-run|check|off) ]] || die "usage: ram-rgb-off dry-run|check|off [address...]"
+shift
+
+targets=("$@")
+(( ${#targets[@]} )) || targets=("${ALLOWED[@]}")
+for a in "${targets[@]}"; do
+    [[ " ${ALLOWED[*]} " == *" $a "* ]] || die "address $a is not allowed"
+done
+
+bus=$(find_bus) || die "adapter not found: $ADAPTER"
+for spd in 0051 0053; do
+    [[ -d /sys/bus/i2c/devices/$bus-$spd ]] || die "no DIMM at $bus-$spd, refusing to write"
+done
+
+# Verify every target before changing any setting.
+for a in "${targets[@]}"; do
+    begin "$a"
+    if [[ $mode != dry-run ]]; then
+        has_signature "$a" || die "no FURY signature at $a, aborting"
+        echo "FURY controller found at $a (bus $bus)"
+    fi
+    close_all
+done
+[[ $mode == check ]] && exit 0
+
+for a in "${targets[@]}"; do begin "$a"; done
+# register value: static mode, black, brightness 0, two modules
+for pair in "0x09 0x00" "0x0c 0x01" "0x0d 0x00" "0x0e 0x00" "0x30 0x01" \
+            "0x31 0x00" "0x32 0x00" "0x33 0x00" "0x20 0x00" "0x27 0x02"; do
+    for a in "${targets[@]}"; do write "$a" ${pair}; done
+done
+close_all

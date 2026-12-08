@@ -1,0 +1,13 @@
+[Unit]
+Description=Turn off RAM RGB LEDs
+After=systemd-modules-load.service suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/bin/modprobe i2c-dev
+# Let spd5118 finish restoring its registers after resume
+ExecStartPre=/usr/bin/sleep 3
+ExecStart=/usr/local/bin/ram-rgb-off off
+
+[Install]
+WantedBy=multi-user.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
